@@ -6,14 +6,23 @@ import UIKit
 
 /// Hosts the engine-owned mpv layer. The layer can move between host views without
 /// recreating the mpv instance.
+///
+/// Only a host view in a window takes the layer. SwiftUI can create a host view that never goes on
+/// screen (it does while a foldable unfolds); taking the layer there would leave the picture black
+/// in the visible view until the next layout change.
 final class MPVHostView: UIView {
     var videoLayer: MPVMetalLayer? {
         didSet {
             guard videoLayer !== oldValue else { return }
             if oldValue?.superlayer === layer { oldValue?.removeFromSuperlayer() }
-            if let videoLayer { layer.addSublayer(videoLayer) }
-            setNeedsLayout()
+            claimLayer(fromVisibleHolder: true)
         }
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        // The newest host view on screen takes the layer, even from one that is about to go away.
+        claimLayer(fromVisibleHolder: true)
     }
 
     override init(frame: CGRect) {
@@ -28,7 +37,21 @@ final class MPVHostView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        videoLayer?.update(bounds: bounds, scale: traitCollection.displayScale)
+        // Take the layer back from a host view that is no longer on screen.
+        claimLayer(fromVisibleHolder: false)
+        // A host view that gave the layer away may still be laid out before it goes; resizing
+        // the layer then would give it this view's frame inside the other view.
+        guard let videoLayer, videoLayer.superlayer === layer else { return }
+        videoLayer.update(bounds: bounds, scale: traitCollection.displayScale)
+    }
+
+    private func claimLayer(fromVisibleHolder: Bool) {
+        guard let videoLayer, videoLayer.superlayer !== layer, window != nil else { return }
+        if !fromVisibleHolder, let holder = videoLayer.superlayer?.delegate as? UIView, holder.window != nil {
+            return
+        }
+        layer.addSublayer(videoLayer)
+        setNeedsLayout()
     }
 }
 
@@ -71,14 +94,19 @@ struct AVPlayerLayerView: UIViewRepresentable {
 #elseif canImport(AppKit)
 import AppKit
 
+/// Only a host view in a window takes the layer; see the UIKit host view.
 final class MPVHostView: NSView {
     var videoLayer: MPVMetalLayer? {
         didSet {
             guard videoLayer !== oldValue else { return }
-            if oldValue?.superlayer === layer { oldValue?.removeFromSuperlayer() }
-            if let videoLayer { layer?.addSublayer(videoLayer) }
-            needsLayout = true
+            if let layer, oldValue?.superlayer === layer { oldValue?.removeFromSuperlayer() }
+            claimLayer(fromVisibleHolder: true)
         }
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        claimLayer(fromVisibleHolder: true)
     }
 
     override init(frame: NSRect) {
@@ -95,8 +123,19 @@ final class MPVHostView: NSView {
 
     override func layout() {
         super.layout()
+        claimLayer(fromVisibleHolder: false)
+        guard let layer, let videoLayer, videoLayer.superlayer === layer else { return }
         let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
-        videoLayer?.update(bounds: bounds, scale: scale)
+        videoLayer.update(bounds: bounds, scale: scale)
+    }
+
+    private func claimLayer(fromVisibleHolder: Bool) {
+        guard let layer, let videoLayer, videoLayer.superlayer !== layer, window != nil else { return }
+        if !fromVisibleHolder, let holder = videoLayer.superlayer?.delegate as? NSView, holder.window != nil {
+            return
+        }
+        layer.addSublayer(videoLayer)
+        needsLayout = true
     }
 
     override func viewDidChangeBackingProperties() {
