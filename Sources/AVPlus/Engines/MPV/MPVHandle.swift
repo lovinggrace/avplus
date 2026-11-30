@@ -1,6 +1,6 @@
 import CoreGraphics
 import Foundation
-import Libmpv
+import MPVCore.mpv
 
 /// Thread-safe owner of an `mpv_handle`.
 ///

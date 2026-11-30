@@ -9,16 +9,18 @@ let package = Package(
     products: [
         .library(name: "AVPlus", targets: ["AVPlus"]),
     ],
-    dependencies: [
-        // LGPL build of libmpv + FFmpeg. Swap for the "MPVKit-GPL" product if you need GPL-only features (e.g. SMB).
-        .package(url: "https://github.com/mpvkit/MPVKit.git", from: "1.0.0"),
-    ],
     targets: [
         .target(
             name: "AVPlus",
-            dependencies: [
-                .product(name: "MPVKit", package: "MPVKit"),
-            ]
+            dependencies: ["MPVCore"]
+        ),
+        // MPVKit's LGPL build of mpv and FFmpeg as one dynamic framework, so an app can meet the LGPL
+        // (the libraries must be replaceable). Built by Scripts/build-mpvcore.sh and published as a
+        // release of this repository; a new build needs a new release and checksum here.
+        .binaryTarget(
+            name: "MPVCore",
+            url: "https://github.com/lovinggrace/avplus/releases/download/mpvcore-1.0.0/MPVCore.xcframework.zip",
+            checksum: "5c82efe2f7139b7daa2dd7cd23a8263386b2f73c4f0df2c9946fad40e6fa06bb"
         ),
         .testTarget(
             name: "AVPlusTests",

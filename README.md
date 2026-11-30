@@ -15,7 +15,9 @@ Platforms: iOS 26, macOS 26, tvOS 26 and visionOS 26. On-device subtitle generat
 .package(url: "https://github.com/lovinggrace/avplus.git", branch: "main")
 ```
 
-AVPlus depends on the LGPL `MPVKit` product. libmpv and FFmpeg are linked statically, so your app has to meet the LGPL's relinking obligations. To use the GPL build instead, switch the dependency in `Package.swift` to `MPVKit-GPL`.
+AVPlus depends on `MPVCore`, MPVKit's LGPL build of libmpv, FFmpeg and their libraries linked into one dynamic framework. MPVKit itself ships static libraries, which would put the LGPL code inside your app's binary; as a dynamic framework it stays replaceable, as the LGPL requires. `Scripts/build-mpvcore.sh` builds it from a given MPVKit release, and it is published as a release of this repository (`mpvcore-<MPVKit version>`). To update it: run the script, publish the zip as a new release, and change the URL and checksum in `Package.swift`.
+
+In Swift, import the parts you use: `import MPVCore.mpv`, `import MPVCore.avformat`, `import MPVCore.avcodec`, `import MPVCore.avutil`, `import MPVCore.swresample`, `import MPVCore.swscale`.
 
 ## Usage
 

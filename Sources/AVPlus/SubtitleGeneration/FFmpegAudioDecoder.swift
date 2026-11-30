@@ -1,10 +1,10 @@
 import Foundation
-import Libavcodec
-import Libavformat
-import Libavutil
-import Libswresample
+import MPVCore.avcodec
+import MPVCore.avformat
+import MPVCore.avutil
+import MPVCore.swresample
 
-/// Decodes an audio track with FFmpeg (bundled with MPVKit) for formats AVAssetReader cannot read,
+/// Decodes an audio track with FFmpeg (from MPVCore) for formats AVAssetReader cannot read,
 /// e.g. Opus or Vorbis in Matroska/WebM, AC-3 in AVI, FLAC in Ogg.
 final class FFmpegAudioDecoder: AudioChunkDecoder, @unchecked Sendable {
     private(set) var duration: TimeInterval?

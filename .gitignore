@@ -3,3 +3,4 @@
 Examples/*/.build/
 *.xcodeproj/xcuserdata/
 .DS_Store
+build/

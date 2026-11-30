@@ -1,7 +1,7 @@
 import Combine
 import CoreGraphics
 import Foundation
-import Libmpv
+import MPVCore.mpv
 #if canImport(UIKit)
 import UIKit
 #endif
